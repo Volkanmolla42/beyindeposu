@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronRight, Cpu, Search } from "lucide-react";
 import {
+  buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   createPageMetadata,
   metadataDescription,
@@ -11,10 +12,17 @@ import {
   serializeJsonLd,
   SITE_NAME,
 } from "@/lib/seo";
-import { getPublicCategories, getPublicCategoryBySlug } from "@/lib/seo-data";
+import {
+  getPublicCategories,
+  getPublicCategoryBySlug,
+  getPublicProductsByCategory,
+} from "@/lib/seo-data";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { FaqAccordion } from "@/components/FaqAccordion";
+import ProductCard from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
+
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   try {
@@ -68,13 +76,23 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   if (!category) notFound();
 
+  const products = await getPublicProductsByCategory(category._id, 12);
   const description = plainText(category.description || "");
   const filterCatalogHref = `/parcalar?kategori=${encodeURIComponent(category.slug)}`;
   const faqs = category.faqs ?? [];
   const faqJsonLd = buildFaqJsonLd(faqs);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Ana Sayfa", path: "/" },
+    { name: "Kategoriler", path: "/kategoriler" },
+    { name: category.name, path: `/kategoriler/${category.slug}` },
+  ]);
 
   return (
     <div className="bg-slate-50 py-6 sm:py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
       {faqJsonLd ? (
         <script
           type="application/ld+json"
@@ -152,6 +170,29 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </div>
           </div>
         </div>
+
+        {/* Category Products Preview */}
+        {products.length > 0 ? (
+          <section aria-labelledby="category-products-title" className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="category-products-title" className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                Öne Çıkan {category.name} Parçaları
+              </h2>
+              <Link
+                href={filterCatalogHref}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 hover:text-amber-800"
+              >
+                Tümünü Gör
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} variant="catalog" />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {/* Category Rich Content (Markdown) */}
         {category.content ? (

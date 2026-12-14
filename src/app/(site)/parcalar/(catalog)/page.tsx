@@ -1,13 +1,14 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createPageMetadata, SITE_NAME } from "@/lib/seo";
 import {
   getPublicBrands,
+  getPublicCatalogFirstPage,
   getPublicCategories,
   getPublicProductStats,
 } from "@/lib/seo-data";
 import ProductCatalogClient from "@/app/(site)/parcalar/ProductCatalogClient";
-import { CatalogSkeleton } from "@/components/RouteSkeletons";
+
+export const revalidate = 3600;
 
 
 type ParcalarPageProps = {
@@ -58,10 +59,11 @@ export async function generateMetadata({ searchParams }: ParcalarPageProps): Pro
 }
 
 export default async function ParcalarPage() {
-  const [categories, brands, productStats] = await Promise.all([
+  const [categories, brands, productStats, initialPageData] = await Promise.all([
     getPublicCategories(),
     getPublicBrands(),
     getPublicProductStats(),
+    getPublicCatalogFirstPage(),
   ]);
 
   const initialCategories = categories.map((c) => ({ slug: c.slug, name: c.name }));
@@ -71,12 +73,11 @@ export default async function ParcalarPage() {
     : null;
 
   return (
-    <Suspense fallback={<CatalogSkeleton />}>
-      <ProductCatalogClient
-        categories={initialCategories}
-        brands={initialBrands}
-        totalCatalogCount={totalCatalogCount}
-      />
-    </Suspense>
+    <ProductCatalogClient
+      categories={initialCategories}
+      brands={initialBrands}
+      totalCatalogCount={totalCatalogCount}
+      initialPageData={initialPageData}
+    />
   );
 }

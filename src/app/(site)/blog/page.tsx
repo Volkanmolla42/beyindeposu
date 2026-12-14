@@ -1,10 +1,11 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import HeroBanner from "@/components/ui/HeroBanner";
 import ProblemCta from "@/components/ProblemCta";
 import { absoluteUrl, SEO_IMAGE, SITE_NAME } from "@/lib/seo";
 import { listBlogCards, listBlogCategories } from "@/lib/blog-data";
 import BlogListClient from "./BlogListClient";
+
+export const revalidate = 3600;
 
 const BASE_TITLE = "Kronik Arızalar ve Çözümleri | Beyin Deposu Blog";
 const BASE_DESCRIPTION =
@@ -41,28 +42,6 @@ export const metadata: Metadata = {
   },
 };
 
-function BlogListFallback() {
-  return (
-    <div className="py-12 sm:py-16 bg-slate-50">
-      <div className="container">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {Array.from({ length: 6 }, (_, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-2xl p-4 border border-slate-200/80 animate-pulse space-y-4"
-            >
-              <div className="aspect-[16/10] bg-slate-200 rounded-xl w-full" />
-              <div className="h-5 bg-slate-200 rounded-md w-3/4" />
-              <div className="h-4 bg-slate-100 rounded-md w-full" />
-              <div className="h-4 bg-slate-100 rounded-md w-2/3" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default async function BlogPage() {
   const [allBlogs, categories] = await Promise.all([
     listBlogCards(),
@@ -79,9 +58,7 @@ export default async function BlogPage() {
         description="Sık karşılaşılan oto elektronik ve mekanik arızaları, belirtilerini ve tamir çözümlerini sizin için derledik."
       />
 
-      <Suspense fallback={<BlogListFallback />}>
-        <BlogListClient allBlogs={allBlogs} categories={categories} />
-      </Suspense>
+      <BlogListClient allBlogs={allBlogs} categories={categories} />
 
       <section className="pb-16 sm:pb-20 bg-slate-50">
         <div className="container">

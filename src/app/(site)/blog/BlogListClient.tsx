@@ -1,7 +1,7 @@
 "use client";
 
-import { useSearchParams, useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { BookOpen } from "lucide-react";
 import type { BlogCard } from "@/lib/blog-data";
 import BlogCardItem from "./BlogCardItem";
@@ -15,12 +15,20 @@ export default function BlogListClient({
   allBlogs: BlogCard[];
   categories: string[];
 }) {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  const activeCategory = searchParams.get("kategori") ?? "Tümü";
+  const [activeCategory, setActiveCategory] = useState("Tümü");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const syncCategory = () => {
+      setActiveCategory(new URLSearchParams(window.location.search).get("kategori") ?? "Tümü");
+    };
+    syncCategory();
+    window.addEventListener("popstate", syncCategory);
+    return () => window.removeEventListener("popstate", syncCategory);
+  }, []);
 
   const categoryOptions = ["Tümü", ...categories];
 
@@ -33,6 +41,7 @@ export default function BlogListClient({
   const displayedBlogs = filteredBlogs.slice(0, page * ITEMS_PER_PAGE);
 
   const handleCategorySelect = (item: string) => {
+    setActiveCategory(item);
     setPage(1);
     startTransition(() => {
       if (item === "Tümü") {

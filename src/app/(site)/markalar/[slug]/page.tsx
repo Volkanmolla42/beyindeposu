@@ -3,12 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronRight, Cpu, Search } from "lucide-react";
-import { createPageMetadata, SITE_NAME } from "@/lib/seo";
-import { getPublicBrandBySlug, getPublicBrands } from "@/lib/seo-data";
+import { buildBreadcrumbJsonLd, buildFaqJsonLd, createPageMetadata, serializeJsonLd, SITE_NAME } from "@/lib/seo";
+import { getPublicBrandBySlug, getPublicBrands, getPublicProductsByBrand } from "@/lib/seo-data";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { FaqAccordion } from "@/components/FaqAccordion";
-import { buildFaqJsonLd, serializeJsonLd } from "@/lib/seo";
+import ProductCard from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
+
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   try {
@@ -54,12 +56,22 @@ export default async function BrandPage({ params }: BrandPageProps) {
 
   if (!brand) notFound();
 
+  const products = await getPublicProductsByBrand(brand.name, 12);
   const filterCatalogHref = `/parcalar?marka=${encodeURIComponent(brand.name)}`;
   const faqs = brand.faqs ?? [];
   const faqJsonLd = buildFaqJsonLd(faqs);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Ana Sayfa", path: "/" },
+    { name: "Araç Markaları", path: "/markalar" },
+    { name: brand.name, path: `/markalar/${brand.slug}` },
+  ]);
 
   return (
     <div className="bg-slate-50 py-6 sm:py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
       {faqJsonLd ? (
         <script
           type="application/ld+json"
@@ -136,6 +148,29 @@ export default async function BrandPage({ params }: BrandPageProps) {
             </div>
           </div>
         </div>
+
+        {/* Brand Products Preview */}
+        {products.length > 0 ? (
+          <section aria-labelledby="brand-products-title" className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="brand-products-title" className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                {brand.name} Parçaları
+              </h2>
+              <Link
+                href={filterCatalogHref}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 hover:text-amber-800"
+              >
+                Tümünü Gör
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} variant="catalog" />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {/* Brand Rich Content (Markdown) */}
         {brand.content ? (

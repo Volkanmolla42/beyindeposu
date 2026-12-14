@@ -29,6 +29,13 @@ export function plainText(value: string): string {
   return value
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(^|\s)#{1,6}\s+/g, " ")
+    .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/(^|\s)\*{1,2}([^*\s])/g, "$1$2")
+    .replace(/([^*\s])\*{1,2}(\s|$)/g, "$1$2")
+    .replace(/\|/g, " ")
+    .replace(/\s-{3,}\s/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -99,6 +106,21 @@ export function buildFaqJsonLd(
         "@type": "Answer",
         text: faq.answer,
       },
+    })),
+  };
+}
+
+export function buildBreadcrumbJsonLd(
+  items: Array<{ name: string; path: string }>,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
     })),
   };
 }

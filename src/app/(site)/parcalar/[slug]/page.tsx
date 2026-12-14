@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   absoluteUrl,
+  buildBreadcrumbJsonLd,
   metadataDescription,
   plainText,
   serializeJsonLd,
@@ -107,31 +108,32 @@ async function ProductDetailContent({ params }: ProductRouteProps) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: plainText(product.description),
+    description: metadataDescription(product.description, 300),
     image: productImages.length > 0 ? productImages : [absoluteUrl(PRODUCT_IMAGE_PLACEHOLDER)],
     sku: product.oemNumber,
     mpn: product.oemNumber,
     brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
     category: product.category?.name,
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "TRY",
-      availability: product.inStock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-      itemCondition:
-        product.condition === "Sıfır"
-          ? "https://schema.org/NewCondition"
-          : "https://schema.org/UsedCondition",
-      url: absoluteUrl(`/parcalar/${product.slug}`),
-    },
   };
+  const breadcrumbItems: Array<{ name: string; path: string }> = [
+    { name: "Ana Sayfa", path: "/" },
+    { name: "Parçalar", path: "/parcalar" },
+    ...(product.category?.name && product.category?.slug
+      ? [{ name: product.category.name, path: `/kategoriler/${product.category.slug}` }]
+      : []),
+    { name: product.title, path: `/parcalar/${product.slug}` },
+  ];
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <Suspense fallback={<ProductDetailSkeleton />}>
         <ProductDetailClient

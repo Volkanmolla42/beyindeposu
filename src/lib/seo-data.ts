@@ -137,3 +137,57 @@ export async function getPublicModelsByBrands(brands: string[]) {
   if (normalized.length === 0) return [];
   return fetchPublicModelsByBrandsCached(normalized.join("|"));
 }
+
+const fetchPublicCatalogFirstPageCached = unstable_cache(
+  async () => {
+    const client = getConvexHttpClient();
+    if (!client) return { page: [], isDone: true, continueCursor: "" };
+    return client.query(api.products.listPaginated, {
+      paginationOpts: { numItems: 24, cursor: null },
+    });
+  },
+  ["public-catalog-first-page"],
+  { revalidate: 3600, tags: ["public-data"] },
+);
+
+export const getPublicCatalogFirstPage = cache(async () => {
+  return fetchPublicCatalogFirstPageCached();
+});
+
+const fetchPublicProductsByCategoryCached = unstable_cache(
+  async (categoryId: string, limit: number) => {
+    const client = getConvexHttpClient();
+    if (!client) return [];
+    return client.query(api.products.list, {
+      categoryId: categoryId as Id<"categories">,
+      limit,
+    });
+  },
+  ["public-products-by-category"],
+  { revalidate: 3600, tags: ["public-data"] },
+);
+
+export const getPublicProductsByCategory = cache(
+  async (categoryId: Id<"categories">, limit = 12) => {
+    return fetchPublicProductsByCategoryCached(categoryId, limit);
+  },
+);
+
+const fetchPublicProductsByBrandCached = unstable_cache(
+  async (brandName: string, limit: number) => {
+    const client = getConvexHttpClient();
+    if (!client) return [];
+    return client.query(api.products.list, {
+      brand: brandName,
+      limit,
+    });
+  },
+  ["public-products-by-brand"],
+  { revalidate: 3600, tags: ["public-data"] },
+);
+
+export const getPublicProductsByBrand = cache(
+  async (brandName: string, limit = 12) => {
+    return fetchPublicProductsByBrandCached(brandName, limit);
+  },
+);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   ChevronRight,
   ChevronLeft,
@@ -10,6 +9,7 @@ import {
   X,
   SlidersHorizontal,
 } from "lucide-react";
+import type { ProductWithCategory } from "@/types";
 
 
 import ProductCard from "@/components/ProductCard";
@@ -56,21 +56,36 @@ type CatalogBrandOption = {
   name: string;
 };
 
+type CatalogPageData = {
+  page: ProductWithCategory[];
+  isDone: boolean;
+  continueCursor: string;
+};
+
 type ProductCatalogClientProps = {
   categories: CatalogCategoryOption[];
   brands: CatalogBrandOption[];
   totalCatalogCount: number | null;
+  initialPageData?: CatalogPageData | null;
 };
 
 export default function ProductCatalogClient({
   categories,
   brands,
   totalCatalogCount,
+  initialPageData,
 }: ProductCatalogClientProps) {
   const { phoneNumber } = useContactSettings();
-  const searchParams = useSearchParams();
-  const searchParamsKey = searchParams.toString();
-  const queryParam = searchParams.get("q") || "";
+  const [searchParamsKey, setSearchParamsKey] = useState("");
+  useEffect(() => {
+    const syncSearchParams = () => {
+      setSearchParamsKey(window.location.search.replace(/^\?/, ""));
+    };
+    syncSearchParams();
+    window.addEventListener("popstate", syncSearchParams);
+    return () => window.removeEventListener("popstate", syncSearchParams);
+  }, []);
+  const queryParam = useMemo(() => new URLSearchParams(searchParamsKey).get("q") || "", [searchParamsKey]);
   const selectedCategories = useMemo(() => readFilterValues(searchParamsKey, "kategori"), [searchParamsKey]);
   const selectedBrands = useMemo(() => readFilterValues(searchParamsKey, "marka"), [searchParamsKey]);
   const selectedModels = useMemo(
@@ -106,6 +121,7 @@ export default function ProductCatalogClient({
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.pushState(null, "", nextUrl);
     }
+    setSearchParamsKey(query);
   };
 
   const selectedBrandsKey = selectedBrands.join("|");
@@ -142,13 +158,27 @@ export default function ProductCatalogClient({
     ? pagination
     : { key: paginationKey, page: 1, cursors: [null] };
   const currentPage = currentPagination.page;
-  const pageData = useQuery(api.products.listPaginated, {
-    ...productFilters,
-    paginationOpts: {
-      numItems: pageSize,
-      cursor: currentPagination.cursors[currentPage - 1] ?? null,
-    },
-  });
+  const hasActiveFilters = Boolean(
+    selectedCategories.length ||
+    selectedBrands.length ||
+    selectedModels.length ||
+    selectedConditions.length ||
+    activeSearch
+  );
+  const useInitialPageData = Boolean(initialPageData) && !hasActiveFilters && currentPage === 1;
+  const livePageData = useQuery(
+    api.products.listPaginated,
+    useInitialPageData
+      ? "skip"
+      : {
+          ...productFilters,
+          paginationOpts: {
+            numItems: pageSize,
+            cursor: currentPagination.cursors[currentPage - 1] ?? null,
+          },
+        },
+  );
+  const pageData = useInitialPageData ? initialPageData : livePageData;
 
   const products = pageData?.page;
   const consent = useAnalyticsConsent();
@@ -251,13 +281,6 @@ export default function ProductCatalogClient({
     window.scrollTo({ top: 200, behavior: "smooth" });
   };
 
-  const hasActiveFilters = Boolean(
-    selectedCategories.length ||
-    selectedBrands.length ||
-    selectedModels.length ||
-    selectedConditions.length ||
-    activeSearch
-  );
   const activeFilterCount = selectedCategories.length
     + selectedBrands.length
     + selectedModels.length
