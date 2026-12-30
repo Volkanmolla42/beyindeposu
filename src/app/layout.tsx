@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Roboto, Roboto_Mono } from "next/font/google";
 import "./globals.css";
 import {
@@ -25,9 +26,17 @@ const robotoMono = Roboto_Mono({
   display: "swap",
 });
 
+const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim();
+const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID?.trim();
+const PRIMARY_GTAG_ID = GA_ID || GOOGLE_ADS_ID;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
+  ...(GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: GOOGLE_SITE_VERIFICATION } }
+    : {}),
   title: {
     default: SITE_TITLE,
     template: `%s | ${SITE_NAME}`,
@@ -87,6 +96,22 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(ORGANIZATION_JSON_LD) }}
         />
+        {PRIMARY_GTAG_ID && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${PRIMARY_GTAG_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="gtag-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = gtag;
+gtag('js', new Date());
+${GA_ID ? `gtag('config', ${JSON.stringify(GA_ID)});` : ""}
+${GOOGLE_ADS_ID ? `gtag('config', ${JSON.stringify(GOOGLE_ADS_ID)});` : ""}`}
+            </Script>
+          </>
+        )}
         {children}
       </body>
     </html>

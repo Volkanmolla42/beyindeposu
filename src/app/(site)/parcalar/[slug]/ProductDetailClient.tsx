@@ -13,7 +13,10 @@ import {
   Package,
   Car,
   Wrench,
+  ShieldCheck,
+  Truck,
 } from "lucide-react";
+import { slugify } from "@/app/admin/admin-utils";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import ProductCard from "@/components/ProductCard";
 import type { FunctionReturnType } from "convex/server";
@@ -113,6 +116,19 @@ export default function ProductDetailClient({
   const filteredRelated = (relatedProducts || [])
     .filter((p) => p._id !== product._id)
     .slice(0, 3);
+  const brandSlug = product.brand ? slugify(product.brand) : "";
+  const whatsappProductUrl = getWhatsAppUrl(
+    {
+      product: {
+        title: product.title,
+        oemNumber: product.oemNumber,
+        action: "price_and_stock",
+        productUrl: absoluteUrl(`/parcalar/${slug}`),
+      },
+    },
+    displayPhone
+  );
+  const cleanPhone = displayPhone ? displayPhone.replace(/[^0-9+]/g, "") : "";
 
   return (
     <div className="w-full">
@@ -236,7 +252,7 @@ export default function ProductDetailClient({
                     <Car className="w-3.5 h-3.5 text-slate-400 shrink-0" /> Araç Markası
                   </span>
                   <Link
-                    href={`/parcalar?marka=${encodeURIComponent(product.brand)}`}
+                    href={brandSlug ? `/markalar/${brandSlug}` : `/parcalar?marka=${encodeURIComponent(product.brand)}`}
                     className="inline-flex items-center gap-2 group w-fit font-medium text-slate-900 hover:text-amber-600"
                     title={`${product.brand} parçalarını gör`}
                   >
@@ -287,26 +303,16 @@ export default function ProductDetailClient({
                   asChild
                   variant="whatsapp"
                   size="lg"
-                  className="sm:col-span-2 w-full text-xs font-bold tracking-wider py-6 rounded-xl shadow-md"
+                  className="sm:col-span-2 w-full text-sm font-bold py-6 rounded-xl shadow-md"
                 >
                   <a
-                    href={getWhatsAppUrl(
-                      {
-                        product: {
-                          title: product.title,
-                          oemNumber: product.oemNumber,
-                          action: "price_and_stock",
-                          productUrl: absoluteUrl(`/parcalar/${slug}`),
-                        },
-                      },
-                      displayPhone
-                    )}
+                    href={whatsappProductUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Fiyat ve stok sor: ${product.oemNumber} için WhatsApp`}
                   >
                     <WhatsAppIcon className="w-5 h-5 fill-white text-white mr-1.5 shrink-0" />
-                    <span>Fiyat ve stok sor</span>
+                    <span>WhatsApp&apos;tan Fiyat &amp; Stok Sor</span>
                   </a>
                 </Button>
 
@@ -314,16 +320,35 @@ export default function ProductDetailClient({
                   asChild
                   variant="default"
                   size="lg"
-                  className="w-full font-medium text-xs py-6 rounded-xl shadow-sm"
+                  className="w-full font-semibold text-sm py-6 rounded-xl shadow-sm"
                 >
                   <a
-                    href={`tel:${displayPhone.replace(/\s+/g, "")}`}
+                    href={`tel:${cleanPhone}`}
                     aria-label={`Telefonla ara: ${displayPhone}`}
                   >
                     <Phone className="w-4 h-4 mr-1.5 shrink-0" />
-                    <span>Ara</span>
+                    <span>Hemen Ara</span>
                   </a>
                 </Button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-700">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Şasi (VIN) ve etiket fotoğrafıyla birebir uyumluluk teyidi</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Cpu className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Gönderim öncesi devre testi ve isteğe bağlı klonlama</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Truck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Antistatik paketleme, güvenlik bandrolü ve Türkiye geneli kargo</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Wrench className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>Oto servis ve ustalara öncelikli stok &amp; teknik destek</span>
+                </div>
               </div>
 
             </div>
@@ -338,7 +363,7 @@ export default function ProductDetailClient({
       </section>
 
       {filteredRelated && filteredRelated.length > 0 && (
-        <section className="py-8 sm:py-12 bg-slate-50">
+        <section className="py-8 sm:py-12 pb-24 lg:pb-12 bg-slate-50">
           <div className="container space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-lg text-slate-900 tracking-tight">
@@ -361,6 +386,40 @@ export default function ProductDetailClient({
           </div>
         </section>
       )}
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 p-3 backdrop-blur lg:hidden">
+        <div className="container flex items-center gap-2.5 px-0">
+          <Button
+            asChild
+            variant="whatsapp"
+            size="lg"
+            className="flex-1 text-xs font-bold py-5 rounded-xl shadow-sm"
+          >
+            <a
+              href={whatsappProductUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`WhatsApp fiyat sor: ${product.oemNumber}`}
+            >
+              <WhatsAppIcon className="w-4 h-4 fill-white text-white mr-1.5 shrink-0" />
+              <span>WhatsApp Fiyat Sor</span>
+            </a>
+          </Button>
+          {cleanPhone && (
+            <Button
+              asChild
+              variant="default"
+              size="lg"
+              className="px-4 text-xs font-semibold py-5 rounded-xl shadow-sm shrink-0"
+            >
+              <a href={`tel:${cleanPhone}`} aria-label={`Telefonla ara: ${displayPhone}`}>
+                <Phone className="w-4 h-4 mr-1 shrink-0" />
+                <span>Ara</span>
+              </a>
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

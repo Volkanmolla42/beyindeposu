@@ -104,6 +104,12 @@ async function ProductDetailContent({ params }: ProductRouteProps) {
     (brandSlug ? `/images/brands/${brandSlug}.svg` : null);
 
   const productImages = getProductImages(product.images);
+  const itemCondition =
+    product.condition === "Sıfır"
+      ? "https://schema.org/NewCondition"
+      : product.condition === "Revizyonlu"
+        ? "https://schema.org/RefurbishedCondition"
+        : "https://schema.org/UsedCondition";
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -114,6 +120,21 @@ async function ProductDetailContent({ params }: ProductRouteProps) {
     mpn: product.oemNumber,
     brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
     category: product.category?.name,
+    itemCondition,
+    offers: {
+      "@type": "Offer",
+      url: absoluteUrl(`/parcalar/${product.slug}`),
+      priceCurrency: "TRY",
+      availability: product.inStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      itemCondition,
+      seller: {
+        "@type": "AutoPartsStore",
+        name: SITE_NAME,
+        url: absoluteUrl("/"),
+      },
+    },
   };
   const breadcrumbItems: Array<{ name: string; path: string }> = [
     { name: "Ana Sayfa", path: "/" },

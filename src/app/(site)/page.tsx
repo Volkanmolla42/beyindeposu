@@ -12,12 +12,15 @@ import {
   Wrench,
   Clock,
   CheckCircle2,
+  Phone,
 } from "lucide-react";
+import WhatsAppIcon from "@/components/WhatsAppIcon";
 import ProblemCta from "@/components/ProblemCta";
 import OemSearchBar from "@/components/OemSearchBar";
 import TrustBadgeStrip from "@/components/TrustBadgeStrip";
 import { getPublicCategories, getPublicBrands } from "@/lib/seo-data";
-import { listPublicServices } from "@/lib/services-data";
+import { getSiteContactSettings, listPublicServices } from "@/lib/services-data";
+import { formatPhoneNumber, getWhatsAppUrl } from "@/lib/whatsapp";
 import {
   createPageMetadata,
   serializeJsonLd,
@@ -50,15 +53,21 @@ const WEBSITE_JSON_LD = {
   },
 };
 
-function HeroSection() {
+async function HeroSection() {
+  const contact = await getSiteContactSettings();
+  const phoneNumber = contact?.phoneNumber || "";
+  const displayPhone = formatPhoneNumber(phoneNumber);
+  const cleanPhone = phoneNumber ? phoneNumber.replace(/[^0-9+]/g, "") : "";
+  const whatsappUrl = getWhatsAppUrl(undefined, phoneNumber);
+
   return (
     <HeroBanner
       src="/images/hero-rebrand.jpg"
       alt="Beyin Deposu ECU ve Oto Elektronik Servisi"
       size="full"
-      eyebrow=""
+      eyebrow="15.000+ Stoklu Parça · Aynı Gün Kargo · Şasi (VIN) ile Uyumluluk Teyidi"
       title="Aracınızın Beyni Bizde"
-      description="Aracınızın tüm mekanik ve elektronik ihtiyaçları için profesyonel test, tamir, kodlama ve garantili parça çözümleri sunuyoruz."
+      description="Motor, şanzıman (DSG/EDC), ABS, airbag ve konfor beyinlerinde test edilmiş garantili parça satışı, tamir ve kodlama."
       actions={
         <>
           <div className="w-full max-w-2xl">
@@ -66,15 +75,26 @@ function HeroSection() {
               <OemSearchBar variant="hero" />
             </Suspense>
           </div>
-          <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:items-center">
-            <Button asChild variant="default" size="lg" className="px-4 text-sm sm:px-7 sm:text-base">
+          <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <Button asChild variant="whatsapp" size="lg" className="px-5 text-sm font-semibold sm:px-7 sm:text-base">
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2">
+                <WhatsAppIcon className="h-4 w-4 fill-white" aria-hidden="true" />
+                <span>WhatsApp&apos;tan Parça / Fiyat Sor</span>
+              </a>
+            </Button>
+            {cleanPhone && (
+              <Button asChild variant="default" size="lg" className="px-5 text-sm sm:px-6 sm:text-base">
+                <a href={`tel:${cleanPhone}`} className="flex items-center justify-center gap-2">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  <span>{displayPhone || "Hemen Ara"}</span>
+                </a>
+              </Button>
+            )}
+            <Button asChild variant="darkOutline" size="lg" className="px-4 text-sm sm:px-6 sm:text-base">
               <Link href="/parcalar">
                 Parçaları İncele
                 <ArrowRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />
               </Link>
-            </Button>
-            <Button asChild variant="darkOutline" size="lg" className="px-4 text-sm sm:px-7 sm:text-base">
-              <Link href="/tamirveservis">Tamir & Servis</Link>
             </Button>
           </div>
         </>
@@ -229,7 +249,7 @@ async function CategoriesSection() {
         {categories.map((category) => (
           <Link
             key={category._id || category.slug}
-            href={`/parcalar?kategori=${encodeURIComponent(category.slug)}`}
+            href={`/kategoriler/${category.slug}`}
             className="group grid min-h-24 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-slate-200 bg-white p-3 transition-all hover:border-amber-400 hover:shadow-md sm:flex sm:gap-4 sm:p-4"
           >
             <div className="col-start-1 row-start-1 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-50 border border-slate-100 transition-colors group-hover:border-amber-200 sm:h-16 sm:w-16">
@@ -257,7 +277,7 @@ async function CategoriesSection() {
 
       <div className="mt-8 flex justify-center">
         <Button asChild variant="outline" size="lg" className="rounded-full">
-          <Link href="/parcalar" className="gap-2">
+          <Link href="/kategoriler" className="gap-2">
             Tüm Kategorileri İncele
             <ArrowRight className="h-4 w-4 text-amber-500" aria-hidden="true" />
           </Link>
@@ -305,7 +325,7 @@ async function BrandsSection() {
           {brands.slice(0, 8).map((brand) => (
             <Link
               key={brand._id}
-              href={`/parcalar?marka=${encodeURIComponent(brand.name)}`}
+              href={`/markalar/${brand.slug}`}
               className="group grid min-h-24 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-slate-200 bg-white p-3 transition-all hover:border-amber-400 hover:shadow-md sm:flex sm:gap-4 sm:p-4"
             >
               <div className="col-start-1 row-start-1 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 transition-colors group-hover:border-amber-200 sm:h-16 sm:w-16">

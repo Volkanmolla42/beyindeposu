@@ -26,12 +26,14 @@ export default function FloatingWhatsApp() {
     setOpen(false);
   };
 
-  if (pathname?.startsWith("/admin") || pathname === "/login" || pathname === "/parcalar") {
+  if (pathname?.startsWith("/admin") || pathname === "/login") {
     return null;
   }
 
+  const isProductDetail = Boolean(pathname && /^\/parcalar\/[^/]+$/.test(pathname));
+
   return (
-    <div className="fixed bottom-5 left-5 z-50 flex flex-col items-start">
+    <div className={`fixed bottom-5 left-5 z-50 flex-col items-start ${isProductDetail ? "hidden lg:flex" : "flex"}`}>
       {open && (
         <div className="mb-3 w-80 max-w-[calc(100vw-2.5rem)] sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 duration-200">
           <div className="bg-emerald-700 text-white p-4 flex items-center justify-between">

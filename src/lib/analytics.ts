@@ -31,10 +31,35 @@ function allowed() {
   return typeof window !== "undefined" && state.enabled && state.choice === "granted" && !state.privacySignal && navigator.doNotTrack !== "1" && !("globalPrivacyControl" in navigator && navigator.globalPrivacyControl === true);
 }
 
+function forwardToGtag(name: AnalyticsEvent["name"], path: string) {
+  if (typeof window === "undefined") return;
+  const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtag !== "function") return;
+
+  if (name === "whatsapp_click" || name === "phone_click") {
+    gtag("event", "generate_lead", {
+      event_category: "contact",
+      event_label: name,
+      page_path: path,
+    });
+
+    const adsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID?.trim();
+    const label =
+      name === "whatsapp_click"
+        ? process.env.NEXT_PUBLIC_GOOGLE_ADS_WHATSAPP_LABEL?.trim()
+        : process.env.NEXT_PUBLIC_GOOGLE_ADS_PHONE_LABEL?.trim();
+
+    if (adsId && label) {
+      gtag("event", "conversion", { send_to: `${adsId}/${label}` });
+    }
+  }
+}
+
 export function trackAnalytics(name: AnalyticsEvent["name"], properties: Partial<Pick<AnalyticsEvent, "value" | "resultCount" | "number" | "path">> = {}) {
   if (!allowed() || !crypto.randomUUID) return;
   const path = safePath(properties.path ?? window.location.pathname);
   if (!path) return;
+  forwardToGtag(name, path);
   const event = cleanEvent({ id: crypto.randomUUID(), name, path, ...properties });
   if (event && queue.length < 100) queue.push(event);
 }

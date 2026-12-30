@@ -11,10 +11,15 @@ export const SEO_IMAGE = "/images/seo-cover.webp";
 
 export const ORGANIZATION_JSON_LD = {
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": ["Organization", "AutoPartsStore"],
   name: SITE_NAME,
   url: SITE_URL,
+  description: SITE_DESCRIPTION,
   logo: new URL("/images/logo-mark.webp", SITE_URL).toString(),
+  areaServed: {
+    "@type": "Country",
+    name: "TR",
+  },
 };
 
 export function absoluteUrl(path: string): string {
